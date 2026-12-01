@@ -2,7 +2,7 @@
   "name": "kep-site-builder",
   "private": true,
   "version": "1.0.0",
-  "description": "Kep — a visual, AI-assisted website builder with multi-page editing, ZIP export and a Claude MCP integration.",
+  "description": "Kep \u2014 a visual, AI-assisted website builder with multi-page editing, ZIP export and a Claude MCP integration.",
   "type": "module",
   "license": "MIT",
   "engines": {
@@ -17,7 +17,9 @@
     "mcp": "node dist-server/mcp-stdio.js",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run",
-    "test:e2e": "node tests/e2e.mjs"
+    "test:e2e": "node tests/e2e.mjs",
+    "build:pages": "vite build --mode pages",
+    "test:static": "node tests/static-e2e.mjs"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.16.0",

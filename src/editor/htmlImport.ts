@@ -14,6 +14,7 @@ import { renderElements, renderNode, normalizeLink, pageFileName } from '@shared
 import { parseDeclarations } from '@shared/styles';
 import { deepClone, sanitizeRichText, uid } from '@shared/util';
 import { resolveForBrowser } from '../components/SitePreview';
+import { assetIdFromUrl } from '../lib/api';
 
 const EDITOR_ATTRS = / data-(ktype|kp|kpage)="[^"]*"| data-kchildren(="")?/g;
 
@@ -30,8 +31,8 @@ export function pageHtmlForEditing(project: Project, page: Page): string {
 
 function unresolve(src: string | null): string {
   if (!src) return '';
-  const m = /\/api\/assets\/([a-z0-9]+)\/file/.exec(src);
-  return m ? `asset:${m[1]}` : src;
+  const id = assetIdFromUrl(src);
+  return id ? `asset:${id}` : src;
 }
 
 const CONTAINERS = new Set(['section', 'container', 'column', 'grid', 'card', 'columns']);

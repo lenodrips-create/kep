@@ -4,6 +4,8 @@ Kep is a self-hosted website builder in the spirit of Wix Studio, Webflow and Fr
 
 Claude Code (or any MCP client) can connect to Kep through a token-authenticated **Model Context Protocol server**. Claude can then inspect and edit your sites, and the open editor updates live.
 
+**Try it in your browser:** <https://lenodrips-create.github.io/kep/> — no install needed. Projects are saved in your browser.
+
 ![Editor](docs/images/editor.png)
 
 ## Features
@@ -25,6 +27,20 @@ Claude Code (or any MCP client) can connect to Kep through a token-authenticated
 | **Saving** | SQLite persistence, debounced autosave, `⌘S` named versions, automatic snapshots, gzip-compressed version history with preview and restore, conflict detection, and live reload when Claude edits a project. |
 | **ZIP export** | Built in the browser with JSZip, or on the server for MCP. Produces real HTML pages, `css/style.css`, `css/responsive.css`, `js/main.js`, `js/navigation.js`, `assets/…` and a `README.txt` with deploy steps. Remote photos and Google Fonts are bundled so the site works offline. |
 | **Site check** | Finds missing SEO, missing alt text, heading-structure problems, broken page and anchor links, empty elements, low contrast, forms with nowhere to send to, and orphan pages. Fixable issues can be repaired with one click. |
+
+## Two ways to use Kep
+
+| | Browser version (GitHub Pages) | Self-hosted version |
+|---|---|---|
+| Open it | <https://lenodrips-create.github.io/kep/> | `npm start` → http://127.0.0.1:4000 |
+| Editor, templates, pages, code editor, ZIP export | ✓ | ✓ |
+| AI assistant | Built-in engine | Claude (with `ANTHROPIC_API_KEY`) or built-in |
+| Where projects are saved | This browser (IndexedDB) | SQLite on your machine |
+| Claude Code / MCP, API tokens, server-side export | — | ✓ |
+
+Move a project between the two with **Export → Project backup** in the editor and **Import** on the dashboard (the browser version's backup includes uploaded files).
+
+The browser version is rebuilt and published automatically by `.github/workflows/pages.yml` on every push to `main` (`npm run build:pages` → `gh-pages` branch).
 
 ## Quick start
 
@@ -91,11 +107,13 @@ Full instructions, the stdio alternative, scopes and troubleshooting are in **[d
 |---|---|
 | `npm run dev` | API server (tsx watch) + Vite dev server |
 | `npm run build` | Production build of the UI (`dist/`), the server and the stdio MCP bridge (`dist-server/`) |
+| `npm run build:pages` | Browser-only build for GitHub Pages (`dist-pages/`) |
 | `npm start` | Run the production server |
 | `npm run typecheck` | TypeScript check of the whole codebase |
 | `npm test` | Unit tests (Vitest): sanitizing, styles, operations, rendering, templates, AI engine |
 | `npm run test:e2e` | Browser end-to-end test of the full workflow, including the exported site (needs `npm run build`) |
 | `node tests/mcp.mjs` | MCP integration test over HTTP and stdio: permissions, confirmations, versioning, live editor updates |
+| `npm run test:static` | End-to-end test of the GitHub Pages build served from a sub-path (needs `npm run build:pages`) |
 
 ## Project structure
 

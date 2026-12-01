@@ -2,7 +2,8 @@ import { useState } from 'react';
 import { CheckCircle2, Download, FileArchive, FileJson, AlertTriangle, Server } from 'lucide-react';
 import { exportSiteZip, type ExportResult } from '@shared/zip';
 import { slugify } from '@shared/util';
-import { api, assetUrl } from '../../lib/api';
+import { api, assetUrl, STATIC } from '../../lib/api';
+import { getLocalAssetBlob } from '../../lib/localApi';
 import { downloadBlob, formatBytes } from '../../lib/utils';
 import { Button, Toggle } from '../../ui/controls';
 import { Modal } from '../../ui/modal';
@@ -48,7 +49,13 @@ export default function ExportDialog() {
       const r = await exportSiteZip(useEditor.getState().project!, useEditor.getState().assets, {
         bundleRemoteImages: bundleImages,
         bundleFonts,
-        fetchAsset: (a) => fetchBytes(assetUrl(a.id)),
+        fetchAsset: async (a) => {
+          if (STATIC) {
+            const blob = await getLocalAssetBlob(a.id);
+            return blob ? new Uint8Array(await blob.arrayBuffer()) : null;
+          }
+          return fetchBytes(assetUrl(a.id));
+        },
         fetchBinary: fetchBytes,
         fetchText: async (url) => {
           try {
@@ -85,15 +92,25 @@ export default function ExportDialog() {
     }
   };
 
-  const backup = () => {
-    const json = JSON.stringify({ kep: 1, exportedAt: new Date().toISOString(), project: useEditor.getState().project }, null, 2);
+  const backup = async () => {
+    const s = useEditor.getState();
+    if (s.dirty) await s.save();
+    // In the browser version uploads exist only on this device, so include them.
+    const assets = STATIC
+      ? await Promise.all(s.assets.map(async (a) => {
+          const blob = await getLocalAssetBlob(a.id);
+          const dataUrl = blob ? await new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(String(r.result)); r.readAsDataURL(blob); }) : '';
+          return { id: a.id, name: a.name, folder: a.folder, kind: a.kind, mime: a.mime, dataUrl };
+        }))
+      : undefined;
+    const json = JSON.stringify({ kep: 1, exportedAt: new Date().toISOString(), project: useEditor.getState().project, ...(assets ? { assets: assets.filter((a) => a.dataUrl) } : {}) }, null, 2);
     downloadBlob(new Blob([json], { type: 'application/json' }), `${slugify(project.name)}.kep.json`);
   };
 
   const pages = project.pages.length;
   const total = result?.files.reduce((s, f) => s + f.size, 0) ?? 0;
   return (
-    <Modal open onClose={close} title="Export website" width={620} footer={<><Button variant="ghost" icon={<FileJson size={14} />} onClick={backup} className="mr-auto">Project backup (.json)</Button><Button variant="secondary" icon={<Server size={14} />} onClick={serverExport} disabled={busy}>Build on server</Button><Button variant="primary" icon={<Download size={14} />} onClick={run} loading={busy} data-testid="download-zip">Download ZIP</Button></>}>
+    <Modal open onClose={close} title="Export website" width={620} footer={<><Button variant="ghost" icon={<FileJson size={14} />} onClick={backup} className="mr-auto">Project backup (.json)</Button>{!STATIC && <Button variant="secondary" icon={<Server size={14} />} onClick={serverExport} disabled={busy}>Build on server</Button>}<Button variant="primary" icon={<Download size={14} />} onClick={run} loading={busy} data-testid="download-zip">Download ZIP</Button></>}>
       <div className="flex gap-4">
         <div className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-brand-500/15 text-brand-300"><FileArchive size={22} /></div>
         <div className="text-[12.5px] leading-relaxed text-ink-200">

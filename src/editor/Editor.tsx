@@ -3,7 +3,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { Plus, Layers, Files, Image as ImageIcon, Palette, History, ShieldCheck, Monitor, Tablet, Smartphone, Undo2, Redo2, Code2, Play, Download, ChevronDown, Minus, Sparkles, SlidersHorizontal, Cloud, CloudOff, Loader2, FileText, Home, Check, Bookmark } from 'lucide-react';
 import type { Breakpoint } from '@shared/types';
 import { inspectProject } from '@shared/inspect';
-import { api } from '../lib/api';
+import { api, STATIC } from '../lib/api';
 import { cn, modKey, timeAgo } from '../lib/utils';
 import { IconButton, Segmented, Spinner, Button } from '../ui/controls';
 import { Menu } from '../ui/menu';
@@ -73,7 +73,7 @@ export default function Editor() {
 
   // live updates from Claude / MCP / other tabs
   useEffect(() => {
-    if (!projectId) return;
+    if (!projectId || STATIC) return;
     const es = new EventSource(`/api/projects/${projectId}/events`);
     es.addEventListener('project.updated', async (ev) => {
       const data = JSON.parse((ev as MessageEvent).data);

@@ -1,10 +1,9 @@
 import type { ApiTokenInfo, Asset, AuditEntry, Project, ProjectSummary, TokenScope, VersionInfo } from '@shared/types';
 
-export class ApiError extends Error {
-  constructor(message: string, public status: number, public details?: any) {
-    super(message);
-  }
-}
+import { ApiError, STATIC } from './env';
+import { localApi, localAssetUrl, localAssetIdFromUrl, streamLocalAi } from './localApi';
+
+export { ApiError, STATIC };
 
 async function request<T>(method: string, url: string, body?: unknown, init: RequestInit = {}): Promise<T> {
   const isForm = body instanceof FormData;
@@ -25,11 +24,11 @@ async function request<T>(method: string, url: string, body?: unknown, init: Req
   return data as T;
 }
 
-export const api = {
+const httpApi = {
   listProjects: () => request<ProjectSummary[]>('GET', '/api/projects'),
   createProject: (body: { name?: string; templateId?: string }) => request<Project>('POST', '/api/projects', body),
   generateProject: (body: { prompt: string; name?: string; style?: string }) => request<Project>('POST', '/api/projects/generate', body),
-  importProject: (project: Project) => request<Project>('POST', '/api/projects/import', { project }),
+  importProject: (project: Project, _assets?: unknown[]) => request<Project>('POST', '/api/projects/import', { project }),
   getProject: (id: string) => request<Project>('GET', `/api/projects/${id}`),
   saveProject: (project: Project, baseRevision: number, clientId: string) => request<{ revision: number; updatedAt: string }>('PUT', `/api/projects/${project.id}`, { project, baseRevision, clientId }),
   renameProject: (id: string, name: string) => request<{ id: string; name: string }>('PATCH', `/api/projects/${id}`, { name }),
@@ -70,8 +69,20 @@ export const api = {
   integration: () => request<{ mcpUrl: string; serverUrl: string; stdioScript: string; rootDir: string; tools: { name: string; description: string; kind: string }[] }>('GET', '/api/integration'),
 };
 
-export function assetUrl(id: string): string {
-  return `/api/assets/${id}/file`;
+export type Api = typeof httpApi;
+
+/** In the GitHub Pages build every call is served from IndexedDB in the browser. */
+export const api: Api = STATIC ? localApi : httpApi;
+
+export function assetUrl(id: string, version?: string): string {
+  if (STATIC) return localAssetUrl(id);
+  return `/api/assets/${id}/file${version ? `?v=${encodeURIComponent(version)}` : ''}`;
+}
+
+/** Map a rendered asset URL back to its asset id (used by the HTML importer). */
+export function assetIdFromUrl(url: string): string | null {
+  if (STATIC) return localAssetIdFromUrl(url) ?? null;
+  return /\/api\/assets\/([a-z0-9]+)\/file/.exec(url)?.[1] ?? null;
 }
 
 export interface AiStreamEvent {
@@ -89,6 +100,10 @@ export interface AiStreamEvent {
 
 /** POST to the AI endpoint and yield NDJSON events as they arrive. */
 export async function* streamAi(projectId: string, body: Record<string, unknown>, signal?: AbortSignal): AsyncGenerator<AiStreamEvent> {
+  if (STATIC) {
+    yield* streamLocalAi(projectId, body as any);
+    return;
+  }
   const res = await fetch(`/api/projects/${projectId}/ai`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal });
   if (!res.ok || !res.body) {
     const data = await res.json().catch(() => ({}));

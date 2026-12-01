@@ -109,7 +109,7 @@ export function AssetBrowser({ onPick, initialKind = 'all', compact }: { onPick?
             {visible.map((a) => (
               <div key={a.id} className="group relative overflow-hidden rounded-lg border border-white/[0.06] bg-ink-800" data-testid="asset-item">
                 <button className="checker block aspect-[4/3] w-full overflow-hidden" onClick={() => onPick?.(`asset:${a.id}`)} title={onPick ? 'Use this file' : a.name} style={{ cursor: onPick ? 'pointer' : 'default' }}>
-                  {a.mime.startsWith('image/') ? <img src={assetUrl(a.id) + `?v=${a.updatedAt}`} alt={a.name} className="h-full w-full object-cover" loading="lazy" /> : (
+                  {a.mime.startsWith('image/') ? <img src={assetUrl(a.id, a.updatedAt)} alt={a.name} className="h-full w-full object-cover" loading="lazy" /> : (
                     <span className="flex h-full w-full items-center justify-center bg-ink-750 text-ink-300">{a.mime.startsWith('video/') ? <FileVideo size={26} /> : <FileText size={26} />}</span>
                   )}
                 </button>

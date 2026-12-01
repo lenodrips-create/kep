@@ -3,7 +3,9 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Plus, Sparkles, LayoutTemplate, Search, MoreHorizontal, Copy, Pencil, Trash2, ExternalLink, FileUp, ArrowRight, FilePlus2, Clock } from 'lucide-react';
 import type { ProjectSummary } from '@shared/types';
 import { TEMPLATES } from '@shared/templates';
-import { api } from '../lib/api';
+import { api, STATIC } from '../lib/api';
+import type { Project } from '@shared/types';
+import { previewDocument } from '../components/SitePreview';
 import { cn, timeAgo } from '../lib/utils';
 import { Button, Empty, Select, Spinner } from '../ui/controls';
 import { Menu } from '../ui/menu';
@@ -84,7 +86,7 @@ export default function Dashboard() {
   async function importFile(file: File) {
     try {
       const data = JSON.parse(await file.text());
-      const p = await api.importProject(data.project || data);
+      const p = await api.importProject(data.project || data, data.assets);
       toast(`Imported “${p.name}”`, 'success');
       load();
     } catch (e) {
@@ -106,6 +108,12 @@ export default function Dashboard() {
         </div>
       </header>
 
+      {STATIC && (
+        <div className="mb-6 flex items-start gap-3 rounded-lg border border-white/[0.07] bg-ink-800 px-4 py-3 text-[12.5px] leading-relaxed text-ink-300" data-testid="storage-notice">
+          <span className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-ok" />
+          <span>Your projects are saved automatically <b className="text-ink-100">in this browser on this device</b>. To move a site to another computer, open it and use <b className="text-ink-100">Export → Project backup</b>, then <b className="text-ink-100">Import</b> it there.</span>
+        </div>
+      )}
       <section className="mb-10 grid grid-cols-1 gap-4 lg:grid-cols-[1.35fr_1fr_1fr]">
         <div className="relative overflow-hidden rounded-xl border border-brand-500/25 bg-[radial-gradient(120%_120%_at_0%_0%,rgba(91,140,255,.22),transparent_55%),linear-gradient(180deg,#15161d,#121318)] p-5">
           <div className="mb-3 flex items-center gap-2 text-[13px] font-semibold text-white">
@@ -204,12 +212,29 @@ export default function Dashboard() {
   );
 }
 
+/** Thumbnail for the browser-only build: renders the stored project in place. */
+function LocalProjectPreview({ id, revision, height }: { id: string; revision: number; height: number }) {
+  const [html, setHtml] = useState<string | null>(null);
+  useEffect(() => {
+    let alive = true;
+    Promise.all([api.getProject(id), api.listAssets(id)]).then(([project]: [Project, unknown]) => {
+      if (!alive) return;
+      const home = project.pages.find((pg) => pg.isHome) || project.pages[0];
+      setHtml(previewDocument(project, home));
+    });
+    return () => {
+      alive = false;
+    };
+  }, [id, revision]);
+  return html ? <SitePreview html={html} height={height} /> : <div className="animate-pulse bg-ink-700" style={{ aspectRatio: `1280 / ${height}` }} />;
+}
+
 function ProjectCard({ p, large, onRename, onDuplicate, onDelete }: { p: ProjectSummary; large?: boolean; onRename: (p: ProjectSummary) => void; onDuplicate: (p: ProjectSummary) => void; onDelete: (p: ProjectSummary) => void }) {
   const nav = useNavigate();
   return (
     <div className="group relative overflow-hidden rounded-xl border border-white/[0.07] bg-ink-800 transition hover:border-white/[0.16]" data-testid="project-card">
       <button className="block w-full text-left" onClick={() => nav(`/editor/${p.id}`)} aria-label={`Open ${p.name}`}>
-        <SitePreview src={`/preview/${p.id}/?r=${p.revision}`} height={large ? 760 : 820} />
+        {STATIC ? <LocalProjectPreview id={p.id} revision={p.revision} height={large ? 760 : 820} /> : <SitePreview src={`/preview/${p.id}/?r=${p.revision}`} height={large ? 760 : 820} />}
       </button>
       <div className="flex items-center gap-2 px-3.5 py-3">
         <div className="min-w-0 flex-1">
@@ -224,7 +249,7 @@ function ProjectCard({ p, large, onRename, onDuplicate, onDelete }: { p: Project
           )}
           items={[
             { label: 'Open in editor', icon: <ArrowRight size={14} />, onClick: () => nav(`/editor/${p.id}`) },
-            { label: 'Preview site', icon: <ExternalLink size={14} />, onClick: () => window.open(`/preview/${p.id}/`, '_blank') },
+            ...(STATIC ? [] : [{ label: 'Preview site', icon: <ExternalLink size={14} />, onClick: () => window.open(`/preview/${p.id}/`, '_blank') }]),
             { divider: true, label: '' },
             { label: 'Rename', icon: <Pencil size={14} />, onClick: () => onRename(p) },
             { label: 'Duplicate', icon: <Copy size={14} />, onClick: () => onDuplicate(p) },

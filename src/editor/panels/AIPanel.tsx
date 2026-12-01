@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { ArrowUp, Bot, CheckCircle2, Loader2, Sparkles, Square, Wrench, XCircle } from 'lucide-react';
-import { api, streamAi } from '../../lib/api';
+import { api, streamAi, STATIC } from '../../lib/api';
 import { cn } from '../../lib/utils';
 import { Badge } from '../../ui/controls';
 import { toast } from '../../ui/toast';
@@ -127,7 +127,7 @@ export default function AIPanel() {
         <div className="grid h-7 w-7 place-items-center rounded-md bg-gradient-to-br from-brand-400 to-brand-700 text-white"><Sparkles size={14} /></div>
         <div className="min-w-0 flex-1">
           <div className="text-[13px] font-semibold text-ink-50">AI assistant</div>
-          <div className="truncate text-[10.5px] text-ink-400">{engine?.engine === 'claude' ? `Powered by Claude (${engine.model})` : 'Built-in engine · add ANTHROPIC_API_KEY for Claude'}</div>
+          <div className="truncate text-[10.5px] text-ink-400">{engine?.engine === 'claude' ? `Powered by Claude (${engine.model})` : STATIC ? 'Built-in engine · runs in your browser' : 'Built-in engine · add ANTHROPIC_API_KEY for Claude'}</div>
         </div>
         {engine && <Badge tone={engine.engine === 'claude' ? 'brand' : 'neutral'}>{engine.engine === 'claude' ? 'Claude' : 'Local'}</Badge>}
       </div>

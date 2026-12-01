@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Bot, Check, Copy, KeyRound, Plus, ShieldCheck, Trash2, Terminal, Activity, Sparkles, CircleCheck, CircleX } from 'lucide-react';
 import type { ApiTokenInfo, AuditEntry, ProjectSummary, TokenScope } from '@shared/types';
-import { api } from '../lib/api';
+import { api, STATIC } from '../lib/api';
 import { cn, copyText, timeAgo } from '../lib/utils';
 import { Badge, Button, Empty, Toggle } from '../ui/controls';
 import { Modal, confirmDialog } from '../ui/modal';
@@ -36,7 +36,28 @@ function CodeBlock({ code, label }: { code: string; label?: string }) {
   );
 }
 
+function StaticIntegrations() {
+  return (
+    <div className="mx-auto max-w-[860px] px-10 py-9">
+      <h1 className="flex items-center gap-2.5 text-[24px] font-semibold tracking-tight text-white"><Bot size={22} className="text-brand-400" /> Claude & API</h1>
+      <p className="mt-2 text-[13px] leading-relaxed text-ink-300">You’re using the browser version of Kep. Everything you build is stored in this browser, and the built-in AI assistant in the editor works here.</p>
+      <div className="mt-6 rounded-xl border border-white/[0.07] bg-ink-800 p-6">
+        <h2 className="mb-2 flex items-center gap-2 text-[15px] font-semibold text-white"><Terminal size={16} /> Want Claude Code to edit your sites?</h2>
+        <p className="text-[12.5px] leading-relaxed text-ink-300">Connecting Claude Code (MCP), API tokens and the Claude-powered assistant need the self-hosted Kep server, because a web page can’t accept connections or keep an API key secret. Run Kep on your own computer, then follow the setup on this page there:</p>
+        <div className="mt-4 space-y-3">
+          <CodeBlock code={'git clone https://github.com/lenodrips-create/kep.git\ncd kep\nnpm install\nnpm run build\nnpm start'} />
+        </div>
+        <p className="mt-4 text-[12px] text-ink-400">To move a site between the browser version and your own server, use Export → Project backup in the editor, then Import on the dashboard.</p>
+      </div>
+    </div>
+  );
+}
+
 export default function Integrations() {
+  return STATIC ? <StaticIntegrations /> : <ServerIntegrations />;
+}
+
+function ServerIntegrations() {
   const [tokens, setTokens] = useState<ApiTokenInfo[]>([]);
   const [audit, setAudit] = useState<AuditEntry[]>([]);
   const [info, setInfo] = useState<Awaited<ReturnType<typeof api.integration>> | null>(null);
